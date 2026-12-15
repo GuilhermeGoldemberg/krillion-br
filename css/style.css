@@ -384,3 +384,76 @@ input:focus-visible{border-color:var(--pri);box-shadow:0 0 0 5px rgba(244,180,0,
 .sala-opcao button{width:100%}
 .codigo-num{letter-spacing:10px;font:800 28px var(--fh);text-align:center;width:100%}
 @media (max-width:560px){.sala-opcoes{grid-template-columns:1fr}}
+
+/* ===== Telas grandes (PC, notebook, tablet deitado) =====
+   No celular o jogo é uma coluna só. A partir de 900px de largura, céu e chão ocupam a tela toda,
+   o conteúdo fica numa coluna central mais larga, as letras crescem e a revelação vira duas colunas. */
+.morro-ext{display:none}
+@media (min-width:900px){
+  :root{--col:min(860px,calc(100vw - 80px));--pad:max(40px,calc((100vw - var(--col)) / 2))}
+  body{font-size:18px}
+  main{max-width:none;padding:22px 0 10px}
+  button{font-size:19px;min-height:56px}
+  input{font-size:21px;min-height:60px}
+  .cat{font-size:15px}
+  .label{font-size:14px}
+  /* tudo que não é cenário fica na coluna central */
+  .tela > :not(.cena-ceu):not(.cena-chao):not(.ini-cena):not(.mina):not(.rev-det):not(.estratos){max-width:var(--col);margin-left:auto;margin-right:auto}
+  .cena-ceu,.cena-chao{margin-left:0;margin-right:0;padding-left:var(--pad);padding-right:var(--pad)}
+  .cena-chao{border-radius:0 0 34px 34px}
+  .cena-ceu::before{right:calc(var(--pad) - 10px);top:22px;width:46px;height:46px}
+  .placa h1{font-size:46px}
+
+  /* início */
+  #tela-inicio .ini-cena{margin:-22px 0 18px;padding:80px var(--pad) 0;border-radius:0 0 40px 40px}
+  #tela-inicio .placa h1{font-size:64px}
+  #tela-inicio .placa::before,#tela-inicio .placa::after{top:-84px;height:80px}
+  #tela-inicio .sub{font-size:20px;margin-top:26px}
+  #tela-inicio .boca{width:min(560px,100%);margin:10px auto 0;overflow:visible}
+  #tela-inicio .morro-ext{display:inline}
+  #tela-inicio .ini-chao{margin:-1px calc(-1 * var(--pad)) 0;padding:0 var(--pad)}
+  #tela-inicio .botoes{max-width:520px;margin:0 auto;padding-top:22px;gap:14px}
+  #tela-inicio .ini-rodape{margin:28px calc(-1 * var(--pad)) 0;gap:8px 60px;font-size:18px}
+  #tela-inicio .ini-rodape b{font-size:36px}
+
+  /* pergunta */
+  #tela-jogo .jg-ceu{padding-top:26px}
+  .trilho{margin:44px 4px 34px;height:14px}
+  .carrinho{width:68px;margin-left:-34px;top:-46px}
+  .tempo.tag-madeira{min-width:64px;font-size:24px}
+  #placa-q{min-height:150px;padding:22px 30px}
+  #placa-q h2{font-size:clamp(32px,3vw,44px)}
+  .jg-chao form{max-width:640px;margin:0 auto;width:100%}
+  .jg-chao .pri{font-size:22px}
+  #tela-jogo .jg-chao > :not(form):not(.estratos){max-width:640px;margin-left:auto;margin-right:auto;width:100%}
+  .estratos{width:calc(100% + 2 * var(--pad));margin:auto calc(-1 * var(--pad)) 0;height:210px}
+
+  /* revelação: mina à esquerda, resultado à direita */
+  #tela-revela.ativa{display:grid;grid-template-columns:minmax(20px,1fr) auto minmax(0,576px) minmax(20px,1fr);align-items:start}
+  #tela-revela .rev-ceu{grid-column:1 / -1}
+  #tela-revela .mina{grid-column:2}
+  .rev-q{font-size:20px}
+  .rev-resposta .rr-nome{font-size:clamp(44px,4.4vw,72px)}
+  .rev-resposta .rr-faixa{font-size:22px}
+  #tela-revela .mina{width:420px;max-width:none;margin:18px 0 18px;zoom:1.18}
+  #tela-revela .mina .mn-janela{height:max(320px,calc((100dvh - 300px) / 1.18))}
+  #tela-revela .rev-det{grid-column:3;margin-top:18px;padding-left:56px}
+  .raras li{font-size:18px}
+
+  /* fim e salas */
+  #tela-fim .total{font-size:96px}
+  #tela-fim .fim-titulo{font-size:26px}
+  .sala-cod{font-size:64px}
+  .sala-opcoes{gap:22px}
+}
+@media (min-width:900px) and (max-height:760px){
+  #tela-inicio .ini-cena{padding-top:66px}
+  #tela-inicio .boca{width:min(440px,100%)}
+  #tela-inicio .placa h1{font-size:52px}
+}
+@media (min-width:1500px){
+  :root{--col:min(980px,calc(100vw - 80px))}
+  body{font-size:19px}
+  #tela-inicio .boca{width:min(640px,100%)}
+  #tela-revela .mina{width:460px}
+}
