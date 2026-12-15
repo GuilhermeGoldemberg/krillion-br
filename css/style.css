@@ -558,3 +558,50 @@ button.pri::after,button.sec::after{content:"";position:absolute;top:0;bottom:0;
   #tela-revela .mina{zoom:1.5}
   #tela-revela .mina .mn-janela{height:max(300px,calc((var(--palco-h) - 260px) / 1.5))}
 }
+
+/* ===== Multiplayer: contagem, tabela da rodada e pódio ===== */
+[hidden]{display:none!important}
+.mp-conta{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:70;pointer-events:none;display:flex;align-items:center;gap:14px;
+  padding:6px 10px 6px 22px;border-radius:22px;background:rgba(40,26,12,.82);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 3px #c9973f;backdrop-filter:blur(4px)}
+.mp-conta small{font:800 13px var(--fb);letter-spacing:.8px;text-transform:uppercase;color:#ffd45c}
+.mp-conta b{display:grid;place-items:center;width:62px;height:62px;border-radius:16px;background:rgba(255,255,255,.1);font:800 50px/1 var(--fh);text-shadow:0 4px 0 rgba(0,0,0,.35);color:#fff}
+.mp-conta.urgente{background:rgba(150,30,20,.88);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 3px #ff7b6e}
+.mp-conta b.bate{animation:conta-bate .9s cubic-bezier(.2,1.4,.4,1)}
+@keyframes conta-bate{0%{transform:scale(1.8);opacity:0}25%{transform:scale(.92);opacity:1}45%{transform:scale(1.04)}100%{transform:scale(1)}}
+
+.mp-rodada .label{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mp-st{font:800 11px var(--fb);letter-spacing:.6px;color:var(--sub);text-transform:uppercase}
+.mp-tab{width:100%;border-collapse:collapse;font-size:14px}
+.mp-tab th{font:800 10.5px var(--fb);letter-spacing:.7px;text-transform:uppercase;color:var(--sub);text-align:left;padding:2px 4px 6px}
+.mp-tab th:nth-last-child(-n+2){text-align:right}
+.mp-tab td{padding:7px 4px;border-top:1.5px dashed color-mix(in srgb,var(--madeira) 30%,transparent);vertical-align:middle}
+.mp-tab tr.eu td{background:color-mix(in srgb,var(--pri) 14%,transparent)}
+.mp-tab tr.eu td:first-child{border-radius:10px 0 0 10px}.mp-tab tr.eu td:last-child{border-radius:0 10px 10px 0}
+.mp-tab .pos{width:28px;font:800 15px var(--fh);text-align:center;color:var(--sub)}
+.mp-tab .nome{font-weight:800;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
+.mp-tab .nome small{color:var(--sub);font-weight:700}
+.mp-tab .resp{font-weight:700;line-height:1.2}
+.mp-tab .pts,.mp-tab .tot{text-align:right;font:800 16px var(--fh);white-space:nowrap}
+.mp-tab .tot{font-size:18px}
+.mp-resp{display:inline-flex;align-items:center;gap:5px}.mp-resp .ic,.mp-resp svg{width:18px;height:18px;flex:none}
+.mp-pensa{color:var(--sub);font-style:italic;animation:pulsa 1.4s ease-in-out infinite}
+.mp-ok{color:#2f8f5b;font-weight:800}
+.mp-estrela{color:#f4b400;text-shadow:0 0 6px rgba(244,180,0,.6)}
+.mp-prox{margin-top:10px;font:800 13px var(--fb);color:var(--sub);text-align:center}
+.mp-prox i{display:block;height:6px;margin-top:5px;border-radius:99px;background:var(--trilho);overflow:hidden}
+.mp-prox b{display:block;height:100%;width:0;background:linear-gradient(90deg,#f4b400,#ffd45c);transition:width .15s linear}
+.mp-tab tbody tr{animation:sobe .3s ease-out}
+
+/* pódio do ranking final */
+.mp-podio{display:flex;justify-content:center;align-items:flex-end;gap:10px;margin:10px 0 14px;min-height:0}
+.mp-podio:empty{display:none}
+.degrau{display:flex;flex-direction:column;align-items:center;width:100px;text-align:center;animation:sobe .6s cubic-bezier(.2,1.3,.4,1) both}
+.degrau .med{font-size:30px;line-height:1}
+.degrau b{font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.degrau em{font:800 20px var(--fh);font-style:normal;color:var(--acc)}
+.degrau i{display:block;width:100%;margin-top:4px;border-radius:10px 10px 4px 4px;background:linear-gradient(#c9973f,#8a5a2b);box-shadow:inset 0 3px 0 rgba(255,255,255,.3)}
+.degrau.d1 i{height:84px;background:linear-gradient(#ffd45c,#c99a1a)}.degrau.d2 i{height:58px;background:linear-gradient(#e3e8ee,#9aa4ab)}.degrau.d3 i{height:40px}
+.degrau.d1{animation-delay:.35s}.degrau.d2{animation-delay:.15s}.degrau.eu b{color:var(--acc)}
+.mp-final .rods{display:flex;gap:2px}.mp-final .rods span{width:16px;height:16px;display:inline-flex}.mp-final .rods svg{width:100%;height:100%}
+.mp-final .rods .vazio{border-radius:50%;border:1.5px dashed var(--trilho)}
+@media (max-width:420px){.mp-tab{font-size:13px}.mp-tab .nome{max-width:78px}.mp-final .rods span{width:13px;height:13px}}
