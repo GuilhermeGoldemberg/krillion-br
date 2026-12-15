@@ -161,7 +161,7 @@
     if (m === "multi") {
       rodada = ids.map((id) => BASE.find((p) => p.id === id)).filter(Boolean);
       if (rodada.length < 7) return mostrar("tela-sala");
-      return proxima();
+      return mpComecarRodada(0);
     }
     if (m === "diario") {
       const salvo = store.get(chaveDia);
@@ -194,7 +194,7 @@
     $("campo").value = "";
     mostrar("tela-jogo");
     $("campo").focus();
-    fim = performance.now() + TEMPO * 1000;
+    fim = modo === "multi" && mp ? mp.prazo : performance.now() + TEMPO * 1000;
     clearInterval(tick);
     tick = setInterval(atualizarTimer, 100);
     atualizarTimer();
@@ -283,7 +283,10 @@
     atual++;
     $("rev-placar").innerHTML = placarHTML(itens, rodada.length, itens.length - 1);
     if (modo === "multi") { multiProgresso(atual >= rodada.length); renderRanking(); }
-    $("rev-sala").hidden = modo !== "multi";
+    $("rev-raras-card").hidden = modo === "multi";
+    $("mp-rodada").hidden = modo !== "multi";
+    $("btn-proxima").hidden = modo === "multi";
+    if (modo === "multi") mpRender();
     $("btn-proxima").textContent = atual >= rodada.length ? "Ver resultado" : "Próxima";
     $("rev-detalhe").classList.remove("visivel");
     mostrar("tela-revela");
@@ -333,7 +336,7 @@
       ol.appendChild(li);
     });
     $("fim-ranking").hidden = modo !== "multi"; $("btn-voltar-sala").hidden = modo !== "multi";
-    if (modo === "multi") { multiProgresso(true); renderRanking(); }
+    if (modo === "multi") { mpParar(); multiProgresso(true); setTimeout(renderRanking, 0); }
     const nova = modo !== "diario" || !store.get(chaveDia);   // não conta de novo ao só rever o resultado do dia
     if (nova) {
       const hist = historico();
@@ -421,23 +424,124 @@
 
   // ---------- Jogar com amigos (salas de 2 a 6) ----------
   let partidaAtual = null;   // n da partida que este aparelho está jogando / jogou
+  // ---------- Multiplayer em rodadas sincronizadas ----------
+  // Cada jogador publica as respostas que já deu (res). Uma rodada termina quando todos responderam
+  // ou quando o tempo acaba; os últimos 5 s aparecem como contagem regressiva para todo mundo.
+  // Depois a tabela da rodada fica alguns segundos na tela e a próxima pergunta começa sozinha.
+  const MP_RESULTADO = 8000, MP_FOLGA = 6000;
+  let mp = null;   // { q, prazo, fase: "pergunta"|"fecha"|"resultado", ate, timer }
   function multiProgresso(fim) {
     if (!partidaAtual) return;
-    KSala.progresso({ n: partidaAtual, q: itens.length, total: itens.reduce((s, i) => s + i.pts, 0), fim: !!fim });
+    KSala.progresso({ n: partidaAtual, q: itens.length, total: itens.reduce((s, i) => s + i.pts, 0), fim: !!fim,
+      res: itens.map((i) => [i.resp ? String(i.resp).slice(0, 60) : null, i.pts]) });
   }
-  function rankingDaPartida(e) {
-    return e.jogadores.filter((j) => j.prog && j.prog.n === partidaAtual)
-      .map((j) => ({ nick: j.nick, eu: j.eu, total: Math.max(0, Math.min(700, Number(j.prog.total) || 0)), q: Math.min(7, Number(j.prog.q) || 0), fim: !!j.prog.fim }))
+  function jogadoresDaPartida() {
+    const e = KSala.estado();
+    return e.jogadores.filter((j) => j.eu || (j.prog && j.prog.n === partidaAtual)).map((j) => {
+      const res = j.eu ? itens.map((i) => [i.resp, i.pts]) : (Array.isArray(j.prog && j.prog.res) ? j.prog.res.slice(0, 7) : []);
+      const limpo = res.map((r) => [Array.isArray(r) && r[0] != null ? String(r[0]).slice(0, 60) : null, Array.isArray(r) && FAIXAS[r[1]] ? r[1] : 0]);
+      return { nick: j.nick, eu: j.eu, res: limpo };
+    });
+  }
+  const totalAte = (j, q) => j.res.slice(0, q + 1).reduce((s, r) => s + r[1], 0);
+  function todosResponderam(q) { const js = jogadoresDaPartida(); return js.length > 0 && js.every((j) => j.res.length > q); }
+
+  function mpComecarRodada(q) {
+    clearInterval(mp && mp.timer);
+    mp = { q, prazo: performance.now() + TEMPO * 1000, fase: "pergunta", ate: 0, timer: null };
+    atual = q;
+    proxima();
+    mp.timer = setInterval(mpTick, 150);
+    mpTick();
+  }
+  function mpParar() { if (mp) clearInterval(mp.timer); mp = null; $("mp-conta").hidden = true; }
+  function mpTick() {
+    if (!mp || modo !== "multi") return mpParar();
+    const agora = performance.now();
+    if (mp.fase === "pergunta") {
+      // todos já responderam: encurta para a contagem final de 5 s
+      if (todosResponderam(mp.q) && mp.prazo - agora > 5000) { mp.prazo = agora + 5000; mp.todos = true; }
+      if (itens.length <= mp.q) fim = mp.prazo;            // quem ainda está respondendo usa o mesmo prazo
+      const resta = mp.prazo - agora;
+      mostraConta(resta, itens.length > mp.q);
+      if (resta <= 0) mp.fase = "fecha";
+    }
+    if (mp.fase === "fecha") {
+      mostraConta(0, true);
+      if (itens.length <= mp.q && $("tela-jogo").classList.contains("ativa")) encerrarPergunta(null);
+      if (todosResponderam(mp.q) || agora > mp.prazo + MP_FOLGA) { mp.fase = "resultado"; mp.ate = agora + MP_RESULTADO; $("mp-conta").hidden = true; }
+    }
+    if (mp.fase === "resultado") {
+      const resta = Math.max(0, mp.ate - agora);
+      $("mp-prox").hidden = false;
+      $("mp-prox-txt").textContent = mp.q + 1 < rodada.length ? `Próxima pergunta em ${Math.ceil(resta / 1000)} s` : `Ranking final em ${Math.ceil(resta / 1000)} s`;
+      $("mp-prox-barra").style.width = (100 - (resta / MP_RESULTADO) * 100) + "%";
+      if (resta <= 0) {
+        const q = mp.q + 1;
+        if (q < rodada.length) return mpComecarRodada(q);
+        mpParar(); return telaFim();
+      }
+    }
+    mpRender();
+  }
+  function mostraConta(resta, respondeu) {
+    const el = $("mp-conta");
+    if (resta > 5000) { el.hidden = true; el.dataset.n = ""; return; }
+    const n = String(Math.max(0, Math.ceil(resta / 1000)));
+    el.hidden = false;
+    $("mp-conta-txt").textContent = mp && mp.todos ? "Todos responderam!" : respondeu ? "Fim da rodada em" : "Tempo acabando!";
+    el.classList.toggle("urgente", !respondeu && !(mp && mp.todos));
+    if (el.dataset.n !== n) {
+      el.dataset.n = n; $("mp-conta-n").textContent = n;
+      const b = $("mp-conta-n"); b.classList.remove("bate"); void b.offsetWidth; b.classList.add("bate");
+    }
+  }
+  // tabela da rodada (na tela da resposta)
+  function mpRender() {
+    if (modo !== "multi" || !mp) return;
+    const q = mp.q, aberta = mp.fase === "resultado";
+    const js = jogadoresDaPartida();
+    $("mp-rod-tit").textContent = `Rodada ${q + 1}/${rodada.length}`;
+    const faltam = js.filter((j) => j.res.length <= q).length;
+    $("mp-rod-st").textContent = aberta ? "resultado" : faltam ? `${faltam} ainda respondendo` : "todos responderam";
+    if (!aberta) $("mp-prox").hidden = true;
+    const ordem = js.map((j) => ({ j, tot: totalAte(j, aberta ? q : q - 1), r: j.res[q] }))
+      .sort((x, y) => y.tot - x.tot || (y.r ? y.r[1] : -1) - (x.r ? x.r[1] : -1));
+    const melhor = aberta ? Math.max(0, ...ordem.map((o) => (o.r ? o.r[1] : 0))) : 0;
+    const html = ordem.map(({ j, tot, r }, i) => {
+      let resp, pts;
+      if (!r) { resp = `<span class="mp-pensa">⛏ respondendo…</span>`; pts = "—"; }
+      else if (!aberta && !j.eu) { resp = `<span class="mp-ok">✔ respondeu</span>`; pts = "?"; }
+      else {
+        const [, nome, cls] = FAIXAS[r[1]];
+        resp = r[0] ? `<span class="mp-resp ${cls}">${icone(r[1], 18)} ${esc(r[0])}</span>` : `<span class="mp-resp t0">${icone(0, 18)} sem resposta</span>`;
+        pts = `<span class="${cls}">+${r[1]}</span>`;
+      }
+      const estrela = aberta && r && r[1] && r[1] === melhor ? ' <span class="mp-estrela" title="mais rara da rodada">★</span>' : "";
+      return `<tr class="${j.eu ? "eu" : ""}"><td class="pos">${aberta ? i + 1 + "º" : ""}</td><td class="nome">${esc(j.nick)}${j.eu ? " <small>(você)</small>" : ""}${estrela}</td>` +
+        `<td class="resp">${resp}</td><td class="pts">${pts}</td><td class="tot">${tot}</td></tr>`;
+    }).join("");
+    const tb = $("mp-rod-lista");
+    if (tb.dataset.html !== html) { tb.dataset.html = html; tb.innerHTML = html; }
+  }
+  // ranking final
+  function rankingDaPartida() {
+    return jogadoresDaPartida().map((j) => ({ ...j, total: totalAte(j, 6), q: j.res.length, fim: j.res.length >= 7 }))
       .sort((a, b) => b.total - a.total || b.q - a.q);
   }
   function renderRanking() {
     if (modo !== "multi") return;
-    const e = KSala.estado(), r = rankingDaPartida(e);
+    mpRender();
+    if (!$("tela-fim").classList.contains("ativa")) return;
+    const r = rankingDaPartida();
     const medalha = ["🥇", "🥈", "🥉"];
-    const linha = (j, i) => `<li class="${j.eu ? "eu" : ""}${j.fim ? "" : " jogando"}"><span class="pos">${j.fim && i < 3 ? medalha[i] : i + 1 + "º"}</span>` +
-      `<b>${esc(j.nick)}${j.eu ? " <small>(você)</small>" : ""}</b><span class="prog">${j.fim ? "terminou" : j.q + "/7"}</span><em>${j.total}</em></li>`;
-    $("fim-rank-lista").innerHTML = r.map(linha).join("");
-    $("rev-sala").innerHTML = r.map(linha).join("");
+    $("fim-rank-lista").innerHTML = r.map((j, i) => `<tr class="${j.eu ? "eu" : ""}"><td class="pos">${j.fim && i < 3 ? medalha[i] : i + 1 + "º"}</td>` +
+      `<td class="nome">${esc(j.nick)}${j.eu ? " <small>(você)</small>" : ""}</td>` +
+      `<td class="rods">${Array.from({ length: 7 }, (_, k) => j.res[k] ? `<span title="${esc(j.res[k][0] || "sem resposta")} · ${j.res[k][1]}">${icone(j.res[k][1], 16)}</span>` : '<span class="vazio"></span>').join("")}</td>` +
+      `<td class="tot">${j.total}</td></tr>`).join("");
+    const top = r.slice(0, 3);
+    const ordemPodio = [1, 0, 2].filter((k) => top[k]);
+    $("fim-podio").innerHTML = ordemPodio.map((k) => `<div class="degrau d${k + 1}${top[k].eu ? " eu" : ""}"><span class="med">${medalha[k]}</span><b>${esc(top[k].nick)}</b><em>${top[k].total}</em><i></i></div>`).join("");
     const falta = r.filter((j) => !j.fim).map((j) => j.nick);
     const todos = r.length && !falta.length;
     $("fim-rank-status").textContent = !r.length ? "" : todos ? `🏆 ${r[0].nick} venceu com ${r[0].total} pontos!` : `Aguardando: ${falta.join(", ")}`;
@@ -520,7 +624,7 @@
     $("sala-codigo").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 4); });
     $("sala-codigo").addEventListener("keydown", (e) => { if (e.key === "Enter") entrarSala(false); });
     $("btn-comecar").onclick = comecarPartida;
-    $("btn-sair-sala").onclick = async () => { await KSala.sair(); partidaAtual = null; atualizarInicio(); mostrar("tela-inicio"); };
+    $("btn-sair-sala").onclick = async () => { mpParar(); await KSala.sair(); partidaAtual = null; atualizarInicio(); mostrar("tela-inicio"); };
     $("btn-voltar-sala").onclick = () => { KSala.encerrarLobby(); mostrar("tela-sala"); mostraSala("sala-lobby"); renderSala(KSala.estado()); };
     KSala.onChange(renderSala);
     $("btn-pular").onclick = () => { if (!travado) { limparCorrecao(); encerrarPergunta(undefined); } };
