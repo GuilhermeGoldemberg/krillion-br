@@ -131,6 +131,28 @@
     $(tela).classList.add("ativa");
     document.body.classList.toggle("jogando", tela === "tela-jogo");
     window.scrollTo(0, 0);
+    const palco = $("app"); if (palco) palco.scrollTop = 0;
+  }
+  // parallax da tela inicial
+  addEventListener("pointermove", (e) => {
+    const t = document.getElementById("tela-inicio"); if (!t || !t.classList.contains("ativa")) return;
+    t.style.setProperty("--px", (e.clientX / innerWidth - 0.5).toFixed(3));
+    t.style.setProperty("--py", (e.clientY / innerHeight - 0.5).toFixed(3));
+  }, { passive: true });
+  // faíscas douradas saindo do fim do texto enquanto a pessoa digita
+  const medidor = document.createElement("canvas").getContext("2d");
+  function faiscasDigitando(campo) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = campo.getBoundingClientRect(), cs = getComputedStyle(campo);
+    medidor.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+    const x = Math.min(r.right - 14, r.left + parseFloat(cs.paddingLeft) + medidor.measureText(campo.value).width + 2), y = r.top + r.height / 2;
+    for (let k = 0; k < 3; k++) {
+      const s = document.createElement("i"); s.className = "digita-faisca";
+      s.style.left = x + "px"; s.style.top = y + "px";
+      s.style.setProperty("--dx", (Math.random() * 36 - 10).toFixed(0) + "px");
+      s.style.setProperty("--dy", (-10 - Math.random() * 30).toFixed(0) + "px");
+      document.body.appendChild(s); setTimeout(() => s.remove(), 550);
+    }
   }
 
   // ---------- Fluxo ----------
@@ -503,6 +525,7 @@
     KSala.onChange(renderSala);
     $("btn-pular").onclick = () => { if (!travado) { limparCorrecao(); encerrarPergunta(undefined); } };
     $("corr-sim").onclick = () => { if (pendente) { const i = pendente.i; limparCorrecao(); acertou(i, $("campo").value); } };
+    $("campo").addEventListener("input", (e) => { if (e.inputType !== "deleteContentBackward") faiscasDigitando($("campo")); });
     $("campo").addEventListener("input", () => { if (pendente && KMatch.norm($("campo").value) !== pendente.k) limparCorrecao(); });
     $("btn-proxima").onclick = proxima;
     $("btn-compartilhar").onclick = compartilhar;
