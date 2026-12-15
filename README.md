@@ -107,4 +107,4 @@ em **Settings → Custom domain**.
 
 ## Jogar com amigos (multiplayer)
 Salas de 2 a 6 jogadores, cada uma com um código de 4 números. Quem cria a sala é o host e decide quando a partida começa; todos recebem as mesmas 7 perguntas, com as mesmas regras e pontuação, e no fim aparece o ranking.
-O multiplayer usa a capacidade `room` dos artifacts do Claude: funciona só quando o jogo é aberto dentro do Claude por pessoas com acesso ao artifact. Em hospedagem estática comum (GitHub Pages etc.) o botão mostra "indisponível" e o resto do jogo funciona normalmente.
+Dentro do Claude, o multiplayer usa a capacidade `room` dos artifacts. Fora dele (GitHub Pages etc.), usa PeerJS (`js/sala-p2p.js` + `js/peerjs.min.js`): os navegadores se conectam direto (WebRTC) e o servidor público gratuito do PeerJS só ajuda a se encontrarem. Não precisa de cadastro. O navegador de quem criou a sala funciona como central; se ele sair, o próximo jogador assume. Em redes muito restritas a conexão pode falhar.
